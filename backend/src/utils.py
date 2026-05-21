@@ -8,3 +8,7 @@ def to_uuid(value: str | None) -> UUID | None:
         return UUID(value)
     except ValueError:
         return None
+
+
+def omit_none(value: dict) -> dict:
+    return {k: v for k, v in value.items() if v is not None}

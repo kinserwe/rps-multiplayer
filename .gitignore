@@ -215,7 +215,6 @@ __marimo__/
 
 # Frontend
 node_modules/
-dist/
 dist-ssr/
 *.local
 .vscode/*
@@ -231,3 +230,7 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+
+.env.development
+.env.production
+.env.*

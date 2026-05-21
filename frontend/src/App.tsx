@@ -1,5 +1,4 @@
 import {useCallback, useEffect, useRef, useState} from "react";
-import axios from "axios";
 import type {Move, Room, WebSocketEvent} from "./types.ts";
 import {
     isChatMessage,
@@ -9,6 +8,7 @@ import {
     isRoundResultEvent,
     isRoundStartEvent,
 } from "./utils.ts";
+import api from "./api/axios.ts";
 
 type GamePhase = "waiting" | "playing" | "moved" | "result" | "finished";
 
@@ -24,6 +24,13 @@ type GameResult = {
     myScore: number;
     oppScore: number;
 };
+
+function randomUUID(): string {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+      const r = Math.random() * 16 | 0;
+      return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
 
 const EMOJI: Record<Move, string> = {rock: "🪨", paper: "📄", scissors: "✂️"};
 
@@ -57,7 +64,7 @@ export default function App() {
     };
 
     const fetchRooms = useCallback(() => {
-        axios.get<Room[]>("http://localhost:8001/rooms").then((r) => setRooms(r.data));
+        api.get<Room[]>("rooms").then((r) => setRooms(r.data));
     }, []);
 
     useEffect(() => {
@@ -76,14 +83,14 @@ export default function App() {
     }, [chatMessages]);
 
     const createRoom = async () => {
-        await axios.post("http://localhost:8001/rooms");
+        await api.post("rooms");
         fetchRooms();
     };
 
     const joinRoom = (roomId: string) => {
         if (wsRef.current || connecting) return;
 
-        const pid = crypto.randomUUID();
+        const pid = randomUUID();
         playerIdRef.current = pid;
         isP1Ref.current = null;
         setConnecting(true);
@@ -97,7 +104,9 @@ export default function App() {
         setMyLastMove(null);
         setChatMessages([]);
 
-        const ws = new WebSocket(`ws://localhost:8001/rooms/ws/${roomId}?player_id=${pid}`);
+        const ws = new WebSocket(
+            `${import.meta.env.VITE_WS_URL ?? "ws://localhost:8001/api"}/rooms/ws/${roomId}?player_id=${pid}`
+        );
 
         ws.addEventListener("open", () => {
             setConnecting(false);

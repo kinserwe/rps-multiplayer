@@ -66,3 +66,4 @@ async def websocket_room(
         pass
     finally:
         broadcaster.disconnect(room_id, websocket)
+        await room_service.leave_room(room_id)

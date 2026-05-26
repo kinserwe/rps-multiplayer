@@ -73,9 +73,14 @@ class RoomService:
 
     async def delete_room(self, room_id: UUID) -> None:
         room_key = str(room_id)
-
         await self.redis.srem("rooms", room_key)
         await self.redis.delete(f"room:{room_key}")
+
+    async def leave_room(self, room_id: UUID) -> None:
+        fsm = await self._load_fsm(room_id)
+        if fsm is None or fsm.state == GameState.FINISHED:
+            return
+        await self.delete_room(room_id)
 
     async def join_room(self, room_id: UUID, player_id: UUID) -> None:
         fsm = await self._load_fsm(room_id)

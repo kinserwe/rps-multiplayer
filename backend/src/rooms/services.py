@@ -1,9 +1,12 @@
 from uuid import UUID, uuid4
 from starlette.requests import HTTPConnection
 from pydantic import TypeAdapter
+from fastapi import Depends
 
 from redis.asyncio import Redis
 
+from src.matches.schemas import MatchCreate
+from src.matches.services import MatchService, get_match_service
 from src.rooms.broadcaster import RoomBroadcaster
 from src.rooms.fsm import RoomFSM, GameState
 from src.rooms.schemas import (
@@ -25,9 +28,12 @@ _adapter = TypeAdapter(IncomingEvent)
 
 
 class RoomService:
-    def __init__(self, redis: Redis, broadcaster: RoomBroadcaster):
+    def __init__(
+        self, redis: Redis, broadcaster: RoomBroadcaster, match_service: MatchService
+    ):
         self.redis = redis
         self.broadcaster = broadcaster
+        self.match_service = match_service
 
     async def _load_fsm(self, room_id: UUID) -> RoomFSM | None:
         room_key = f"room:{room_id}"
@@ -39,7 +45,7 @@ class RoomService:
     async def _save_fsm(self, room_id: UUID, fsm: RoomFSM) -> None:
         room_key = f"room:{room_id}"
         await self.redis.hset(room_key, mapping=omit_none(fsm.to_dict()))
-        await self.redis.expire(f"room:{room_key}", 1200)
+        await self.redis.expire(room_key, 1200)
 
     async def create_room(self) -> Room:
         room_id = uuid4()
@@ -113,8 +119,11 @@ class RoomService:
 
         fsm.make_move(player_id, move_event.move)
 
+        winner: UUID | None = None
+
         if fsm.state == GameState.ROUND_RESULT:
             winner = fsm.resolve_round()
+            assert fsm.p1_choice is not None and fsm.p2_choice is not None
             result_event = RoundResultEvent(
                 p1_choice=fsm.p1_choice,
                 p2_choice=fsm.p2_choice,
@@ -143,6 +152,14 @@ class RoomService:
             finished_event = GameFinishedEvent(
                 p1_score=fsm.p1_score, p2_score=fsm.p2_score, winner=winner
             )
+            match_data = MatchCreate(
+                p1_score=fsm.p1_score,
+                p2_score=fsm.p2_score,
+                winner_id=winner,
+                player1_id=fsm.player1,
+                player2_id=fsm.player2,
+            )
+            await self.match_service.create_match(match_data)
             await self.broadcaster.broadcast(
                 room_id, finished_event.model_dump(mode="json")
             )
@@ -160,8 +177,15 @@ class RoomService:
         return _adapter.validate_python(event)
 
 
-def get_room_service(request: HTTPConnection) -> RoomService:
-    return request.app.state.room_service
+def get_room_service(
+    request: HTTPConnection,
+    match_service: MatchService = Depends(get_match_service),
+) -> RoomService:
+    return RoomService(
+        redis=request.app.state.redis,
+        broadcaster=request.app.state.broadcaster,
+        match_service=match_service,
+    )
 
 
 def get_broadcaster(request: HTTPConnection) -> RoomBroadcaster:

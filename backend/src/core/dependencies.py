@@ -1,0 +1,37 @@
+from uuid import UUID
+
+import jwt
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+
+from src.core.config import settings
+from src.players.models import Player
+from src.players.services import PlayerService, get_player_service
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+
+
+async def get_current_player(
+    token: str = Depends(oauth2_scheme),
+    player_service: PlayerService = Depends(get_player_service),
+) -> Player:
+    try:
+        payload = jwt.decode(
+            token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm]
+        )
+        player_id: str = payload.get("sub")
+        if not player_id:
+            raise ValueError
+    except (jwt.InvalidTokenError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
+        )
+
+    player = await player_service.get_by_id(UUID(player_id))
+    if not player:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Player not found"
+        )
+
+    return player

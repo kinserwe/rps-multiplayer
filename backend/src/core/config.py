@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     postgres_port: int
     redis_host: str
     redis_port: int
+    jwt_secret_key: str
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 1
 
     @property
     def database_url(self) -> str:

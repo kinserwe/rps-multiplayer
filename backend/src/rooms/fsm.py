@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from src.rooms.schemas import Move
 from src.utils import to_uuid
@@ -104,15 +104,15 @@ class RoomFSM:
     @classmethod
     def from_dict(cls, data: dict) -> "RoomFSM":
         return cls(
-            room_id=to_uuid(data.get("room_id")),
+            room_id=to_uuid(data.get("room_id")) or uuid4(),
             player1=to_uuid(data.get("player1")),
             player2=to_uuid(data.get("player2")),
             p1_choice=data.get("p1") if data.get("p1") else None,
             p2_choice=data.get("p2") if data.get("p2") else None,
-            p1_score=int(data.get("p1_score")) if data.get("p1_score") else 0,
-            p2_score=int(data.get("p2_score")) if data.get("p2_score") else 0,
+            p1_score=int(v) if (v := data.get("p1_score")) else 0,
+            p2_score=int(v) if (v := data.get("p2_score")) else 0,
             state=GameState(data.get("state"))
             if data.get("state")
             else GameState.WAITING_FOR_PLAYERS,
-            round=int(data.get("round")) if data.get("round") else 1,
+            round=int(v) if (v := data.get("round")) else 1,
         )

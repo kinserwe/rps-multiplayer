@@ -6,18 +6,18 @@ from starlette.middleware.cors import CORSMiddleware
 from src.core.redis_client import redis_client
 from src.rooms.broadcaster import RoomBroadcaster
 from src.rooms.router import router as room_router
-from src.rooms.services import RoomService
+from src.players.router import router as player_router
+from src.auth.router import router as auth_router
+from src.matches.router import router as match_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     redis = redis_client
     broadcaster = RoomBroadcaster()
-    room_service = RoomService(redis, broadcaster)
 
     app.state.redis = redis
     app.state.broadcaster = broadcaster
-    app.state.room_service = room_service
 
     yield
     await redis.close()
@@ -26,6 +26,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 app.include_router(room_router, prefix="/api")
+app.include_router(player_router, prefix="/api")
+app.include_router(auth_router, prefix="/api")
+app.include_router(match_router, prefix="/api")
 
 
 origins = [

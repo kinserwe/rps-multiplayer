@@ -49,7 +49,7 @@ export default function LobbyPage() {
                             ))}
                         </div>
                         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-                            Rock Paper Scissors
+                            Камень Ножницы Бумага
                         </h1>
                         <p className="text-gray-400 text-xs mt-1 tracking-wide uppercase">
                             Мультиплеер · Лучший из 5

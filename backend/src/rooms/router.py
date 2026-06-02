@@ -75,4 +75,4 @@ async def websocket_room(
     finally:
         # finally выполняется всегда — и при явном DisconnectEvent, и при обрыве связи.
         broadcaster.disconnect(room_id, websocket)
-        await room_service.leave_room(room_id, player_id)
+        await room_service.leave_room(room_id)

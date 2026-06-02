@@ -19,12 +19,12 @@ export default function LeaderboardPage() {
             <Navbar />
             <main className="flex-1 flex flex-col items-center p-8">
                 <div className="w-full max-w-md">
-                    <h2 className="text-lg font-bold text-gray-900 mb-6">Leaderboard</h2>
+                    <h2 className="text-lg font-bold text-gray-900 mb-6">Рейтинг</h2>
 
                     {loading ? (
-                        <p className="text-gray-400 text-sm text-center py-10">Loading...</p>
+                        <p className="text-gray-400 text-sm text-center py-10">Загрузка...</p>
                     ) : players.length === 0 ? (
-                        <p className="text-gray-400 text-sm text-center py-10">No players yet</p>
+                        <p className="text-gray-400 text-sm text-center py-10">Нет игроков</p>
                     ) : (
                         <div className="space-y-2">
                             {players.map((p, i) => (

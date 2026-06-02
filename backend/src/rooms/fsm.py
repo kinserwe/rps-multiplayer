@@ -6,6 +6,9 @@ from src.rooms.schemas import Move
 from src.utils import to_uuid
 
 
+# Состояния игры. Комната проходит их строго по порядку:
+# WAITING_FOR_PLAYERS → READY → ROUND_START → ROUND_RESULT → READY (следующий раунд)
+# После 3 побед одного из игроков: → FINISHED
 class GameState(str, Enum):
     WAITING_FOR_PLAYERS = "waiting_for_players"
     READY = "ready"
@@ -14,13 +17,19 @@ class GameState(str, Enum):
     FINISHED = "finished"
 
 
+# Всё состояние одной игровой комнаты в одном объекте.
+# Хранится в Redis (а не PostgreSQL) — игровые данные нужны только пока идёт игра,
+# после окончания в БД идёт только итог матча.
+# TTL в Redis = 20 минут — если игроки бросили комнату, она сама исчезнет.
 @dataclass
 class RoomFSM:
     room_id: UUID
     player1: UUID | None = None
     player2: UUID | None = None
 
-    p1_choice: Move | None = None
+    p1_choice: Move | None = (
+        None  # ход в текущем раунде, сбрасывается после каждого раунда
+    )
     p2_choice: Move | None = None
 
     p1_score: int = 0
@@ -30,6 +39,8 @@ class RoomFSM:
     round: int = 1
 
     def add_player(self, player_id: UUID) -> None:
+        # Первый вошедший становится player1, второй — player2.
+        # Защита от двойного входа: player1 != player_id
         if not self.player1:
             self.player1 = player_id
         elif not self.player2 and self.player1 != player_id:
@@ -42,9 +53,9 @@ class RoomFSM:
         if self.state != GameState.READY:
             return
 
+        # Очищаем ходы предыдущего раунда перед новым
         self.p1_choice = None
         self.p2_choice = None
-
         self.state = GameState.ROUND_START
 
     def make_move(self, player_id: UUID, move: Move):
@@ -56,10 +67,12 @@ class RoomFSM:
         elif player_id == self.player2:
             self.p2_choice = move
 
+        # Переходим к подсчёту только когда оба игрока сделали ход
         if self.p1_choice and self.p2_choice:
             self.state = GameState.ROUND_RESULT
 
     def resolve_round(self) -> UUID | None:
+        # Возвращает UUID победителя раунда, или None при ничьей
         if self.state != GameState.ROUND_RESULT:
             return None
 
@@ -67,7 +80,6 @@ class RoomFSM:
 
         if p1 == p2:
             winner = None
-
         elif (
             (p1 == "rock" and p2 == "scissors")
             or (p1 == "paper" and p2 == "rock")
@@ -81,6 +93,7 @@ class RoomFSM:
 
         self.round += 1
 
+        # Игра best-of-5: первый до 3 побед выигрывает
         if self.p1_score >= 3 or self.p2_score >= 3:
             self.state = GameState.FINISHED
         else:
@@ -89,6 +102,7 @@ class RoomFSM:
         return winner
 
     def to_dict(self) -> dict:
+        # Redis хранит только строки, поэтому UUID конвертируем в str
         return {
             "room_id": str(self.room_id),
             "player1": str(self.player1) if self.player1 else None,
@@ -103,6 +117,7 @@ class RoomFSM:
 
     @classmethod
     def from_dict(cls, data: dict) -> "RoomFSM":
+        # Все значения из Redis приходят как строки — приводим типы вручную
         return cls(
             room_id=to_uuid(data.get("room_id")) or uuid4(),
             player1=to_uuid(data.get("player1")),

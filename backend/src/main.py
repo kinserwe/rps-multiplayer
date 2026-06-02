@@ -11,6 +11,11 @@ from src.auth.router import router as auth_router
 from src.matches.router import router as match_router
 
 
+# lifespan — аналог Django's AppConfig.ready(), но асинхронный.
+# Код до yield выполняется при старте сервера, после yield — при остановке.
+# Здесь создаём синглтоны, которые должны жить весь цикл приложения:
+# Redis-соединение и RoomBroadcaster (хранит активные WebSocket-соединения в памяти).
+# Они кладутся в app.state и достаются через request.app.state в зависимостях.
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     redis = redis_client
@@ -25,12 +30,17 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
+# Каждый роутер — отдельный модуль (rooms, players, auth, matches).
+# prefix="/api" добавляется здесь один раз, а не в каждом роутере.
 app.include_router(room_router, prefix="/api")
 app.include_router(player_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(match_router, prefix="/api")
 
 
+# CORS — браузер блокирует запросы с одного домена/порта к другому.
+# allow_origins — список разрешённых источников (фронтенд).
+# allow_credentials=True нужно для передачи cookies/заголовков авторизации.
 origins = [
     "http://localhost:3000",
     "http://localhost:5173",

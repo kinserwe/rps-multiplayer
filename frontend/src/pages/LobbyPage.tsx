@@ -52,7 +52,7 @@ export default function LobbyPage() {
                             Rock Paper Scissors
                         </h1>
                         <p className="text-gray-400 text-xs mt-1 tracking-wide uppercase">
-                            Multiplayer · Best of 5
+                            Мультиплеер · Лучший из 5
                         </p>
                     </div>
 
@@ -61,7 +61,7 @@ export default function LobbyPage() {
                             onClick={createRoom}
                             className="flex-1 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-semibold py-2.5 rounded-xl text-sm transition-all shadow-sm"
                         >
-                            + New Room
+                            + Новая комната
                         </button>
                         <button
                             onClick={fetchRooms}
@@ -75,7 +75,7 @@ export default function LobbyPage() {
                     <div className="space-y-2">
                         {rooms.length === 0 ? (
                             <div className="text-center py-10 text-gray-400 text-sm rounded-2xl border border-gray-200 bg-white">
-                                No open rooms — create one!
+                                Нет открытых комнат — создайте первую!
                             </div>
                         ) : (
                             rooms.map((room) => {
@@ -121,7 +121,7 @@ export default function LobbyPage() {
                                                     : "text-indigo-600"
                                             }`}
                                         >
-                                            {full ? "Full" : joining ? "…" : "Join →"}
+                                            {full ? "Занято" : joining ? "…" : "Войти →"}
                                         </span>
                                     </div>
                                 );

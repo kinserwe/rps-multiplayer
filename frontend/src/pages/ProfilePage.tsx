@@ -45,9 +45,9 @@ export default function ProfilePage() {
             <main className="flex-1 flex flex-col items-center p-8">
                 <div className="w-full max-w-md space-y-5">
                     {loading ? (
-                        <p className="text-gray-400 text-sm text-center py-10">Loading...</p>
+                        <p className="text-gray-400 text-sm text-center py-10">Загрузка...</p>
                     ) : !player ? (
-                        <p className="text-gray-400 text-sm text-center py-10">Player not found</p>
+                        <p className="text-gray-400 text-sm text-center py-10">Игрок не найден</p>
                     ) : (
                         <>
                             <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
@@ -63,7 +63,7 @@ export default function ProfilePage() {
                                             {player.elo}
                                         </div>
                                         <div className="text-[10px] text-gray-400">
-                                            ELO · peak {player.peak_elo}
+                                            ELO · пик {player.peak_elo}
                                         </div>
                                     </div>
                                 </div>
@@ -71,23 +71,23 @@ export default function ProfilePage() {
                                 <div className="grid grid-cols-3 gap-2 text-center">
                                     <div className="bg-emerald-50 border border-emerald-100 rounded-xl py-2.5">
                                         <div className="text-emerald-600 font-bold text-xl">{wins}</div>
-                                        <div className="text-[10px] text-emerald-400">Wins</div>
+                                        <div className="text-[10px] text-emerald-400">Победы</div>
                                     </div>
                                     <div className="bg-red-50 border border-red-100 rounded-xl py-2.5">
                                         <div className="text-red-500 font-bold text-xl">{losses}</div>
-                                        <div className="text-[10px] text-red-400">Losses</div>
+                                        <div className="text-[10px] text-red-400">Поражения</div>
                                     </div>
                                     <div className="bg-amber-50 border border-amber-100 rounded-xl py-2.5">
                                         <div className="text-amber-600 font-bold text-xl">{draws}</div>
-                                        <div className="text-[10px] text-amber-400">Draws</div>
+                                        <div className="text-[10px] text-amber-400">Ничьи</div>
                                     </div>
                                 </div>
                             </div>
 
                             <div>
-                                <h3 className="text-sm font-semibold text-gray-500 mb-3">Match History</h3>
+                                <h3 className="text-sm font-semibold text-gray-500 mb-3">История матчей</h3>
                                 {matches.length === 0 ? (
-                                    <p className="text-gray-400 text-sm text-center py-6">No matches yet</p>
+                                    <p className="text-gray-400 text-sm text-center py-6">Матчей пока нет</p>
                                 ) : (
                                     <div className="space-y-2">
                                         {[...matches].reverse().map((m, i) => {
@@ -96,20 +96,20 @@ export default function ProfilePage() {
                                             const oppScore = isP1 ? m.p2_score : m.p1_score;
                                             const outcome =
                                                 m.winner_id === null
-                                                    ? "draw"
+                                                    ? "ничья"
                                                     : m.winner_id === playerId
-                                                    ? "win"
-                                                    : "loss";
+                                                    ? "победа"
+                                                    : "поражение";
                                             return (
                                                 <div
                                                     key={i}
                                                     className="flex items-center justify-between px-4 py-2.5 bg-white border border-gray-200 rounded-xl shadow-sm"
                                                 >
                                                     <span
-                                                        className={`text-[10px] font-bold uppercase w-10 ${
-                                                            outcome === "win"
+                                                        className={`text-[10px] font-bold uppercase w-14 ${
+                                                            outcome === "победа"
                                                                 ? "text-emerald-600"
-                                                                : outcome === "loss"
+                                                                : outcome === "поражение"
                                                                 ? "text-red-500"
                                                                 : "text-amber-600"
                                                         }`}

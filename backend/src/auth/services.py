@@ -22,6 +22,8 @@ class AuthService:
                 detail="Username already exists",
             )
 
+        # Хэшируем пароль здесь, а не в PlayerService — сервис игроков не должен знать о паролях.
+        # В БД хранится только хэш (bcrypt), сам пароль никуда не сохраняется.
         hashed = get_password_hash(data.password)
         return await self.player_service.create_player(
             PlayerCreate(username=data.username, password_hash=hashed)
@@ -29,16 +31,19 @@ class AuthService:
 
     async def login(self, data: LoginRequest) -> TokenResponse:
         player = await self.player_service.get_by_username(data.username)
+        # Одинаковая ошибка при неверном логине и неверном пароле — не раскрываем, что именно неверно.
         if not player or not verify_password(data.password, str(player.password_hash)):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
             )
 
+        # "sub" — стандартный JWT claim для идентификатора субъекта (пользователя).
         access_token = create_access_token({"sub": str(player.id)})
         refresh_token = create_refresh_token({"sub": str(player.id)})
         return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
     async def refresh(self, refresh_token: str) -> TokenResponse:
+        """Обменивает refresh token на новую пару токенов (rotation)."""
         try:
             payload = jwt.decode(
                 refresh_token,
@@ -64,6 +69,8 @@ class AuthService:
         )
 
 
+# get_auth_service — фабрика зависимостей FastAPI.
+# FastAPI вызывает эту функцию при каждом запросе, подставляя PlayerService через Depends.
 def get_auth_service(
     player_service: PlayerService = Depends(get_player_service),
 ) -> AuthService:

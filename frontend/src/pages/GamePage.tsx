@@ -31,28 +31,35 @@ type GameResult = {
 const EMOJI: Record<Move, string> = { rock: "🪨", paper: "📄", scissors: "✂️" };
 
 export default function GamePage() {
-    const { roomId } = useParams<{ roomId: string }>();
+    const { roomId } = useParams<{ roomId: string }>();  // :roomId из URL /rooms/:roomId
     const navigate = useNavigate();
     const player = useAuthStore((s) => s.player);
 
+    // useState — реактивное состояние: при изменении React перерисовывает компонент.
     const [phase, setPhaseState] = useState<GamePhase>("waiting");
     const [myScore, setMyScore] = useState(0);
     const [oppScore, setOppScore] = useState(0);
     const [currentRound, setCurrentRound] = useState(1);
-    const [statusMsg, setStatusMsg] = useState("Connecting...");
+    const [statusMsg, setStatusMsg] = useState("Подключение...");
     const [roundResult, setRoundResult] = useState<RoundResult | null>(null);
     const [gameResult, setGameResult] = useState<GameResult | null>(null);
     const [myLastMove, setMyLastMove] = useState<Move | null>(null);
-    const [oppName, setOppName] = useState("Opponent");
+    const [oppName, setOppName] = useState("Соперник");
     const [chatMessages, setChatMessages] = useState<string[]>([]);
     const [chatInput, setChatInput] = useState("");
 
-    const wsRef = useRef<WebSocket | null>(null);
-    const phaseRef = useRef<GamePhase>("waiting");
-    const isP1Ref = useRef<boolean | null>(null);
-    const chatEndRef = useRef<HTMLDivElement | null>(null);
-    const expectingAckRef = useRef(false);
+    // useRef — хранит значение между рендерами БЕЗ вызова перерисовки.
+    // Проблема: WebSocket-обработчик (addEventListener) замыкается на значения момента создания.
+    // Если в обработчике читать phase (useState), он всегда видит начальное значение "waiting"
+    // даже после обновления. useRef решает это — current всегда актуален.
+    const wsRef = useRef<WebSocket | null>(null);       // само WS-соединение
+    const phaseRef = useRef<GamePhase>("waiting");       // актуальная фаза для чтения в WS-обработчике
+    const isP1Ref = useRef<boolean | null>(null);        // является ли текущий игрок player1
+    const chatEndRef = useRef<HTMLDivElement | null>(null); // DOM-элемент для автоскролла чата
+    const expectingAckRef = useRef(false);               // ждём ли move_ack от сервера
 
+    // setPhase — обновляет и ref и state одновременно.
+    // ref — для чтения в WS-замыканиях, state — для перерисовки UI.
     const setPhase = (p: GamePhase) => {
         phaseRef.current = p;
         setPhaseState(p);
@@ -76,7 +83,7 @@ export default function GamePage() {
             `${import.meta.env.VITE_WS_URL ?? "ws://localhost:8001/api"}/rooms/ws/${roomId}?player_id=${pid}`
         );
 
-        ws.addEventListener("open", () => setStatusMsg("Waiting for opponent..."));
+        ws.addEventListener("open", () => setStatusMsg("Ожидание соперника..."));
 
         ws.addEventListener("message", (e) => {
             const data = JSON.parse(e.data) as WebSocketEvent;
@@ -92,8 +99,8 @@ export default function GamePage() {
                 }
                 setStatusMsg(
                     data.room_state === "ready"
-                        ? "Opponent joined! Starting..."
-                        : "Waiting for opponent..."
+                        ? "Соперник подключился! Начинаем..."
+                        : "Ожидание соперника..."
                 );
             } else if (isRoundStartEvent(data)) {
                 expectingAckRef.current = false;
@@ -103,12 +110,12 @@ export default function GamePage() {
                 setOppScore(p1 ? data.p2_score : data.p1_score);
                 setPhase("playing");
                 setMyLastMove(null);
-                setStatusMsg(`Round ${data.round} — Choose your move!`);
+                setStatusMsg(`Раунд ${data.round} — Выберите ход!`);
             } else if (isMoveAckEvent(data)) {
                 if (expectingAckRef.current) {
                     expectingAckRef.current = false;
                     setPhase("moved");
-                    setStatusMsg("Move locked! Waiting for opponent...");
+                    setStatusMsg("Ход зафиксирован! Ожидание соперника...");
                 }
             } else if (isRoundResultEvent(data)) {
                 expectingAckRef.current = false;
@@ -127,10 +134,10 @@ export default function GamePage() {
                 setPhase("result");
                 setStatusMsg(
                     winner === "you"
-                        ? `You won round ${data.round}!`
+                        ? `Вы выиграли раунд ${data.round}!`
                         : winner === "opponent"
-                        ? `Opponent won round ${data.round}`
-                        : `Tie — round ${data.round}`
+                        ? `Соперник выиграл раунд ${data.round}`
+                        : `Ничья — раунд ${data.round}`
                 );
             } else if (isGameFinishedEvent(data)) {
                 const p1 = isP1Ref.current ?? true;
@@ -186,7 +193,7 @@ export default function GamePage() {
                     onClick={leaveRoom}
                     className="text-xs text-gray-400 hover:text-red-500 transition-colors"
                 >
-                    Leave
+                    Выйти
                 </button>
             </header>
 
@@ -259,7 +266,7 @@ export default function GamePage() {
                 <div className="w-full">
                     <div className="bg-white border border-gray-200 rounded-xl p-3 h-20 overflow-y-auto mb-2 shadow-sm">
                         {chatMessages.length === 0 ? (
-                            <p className="text-center text-gray-300 text-[11px] pt-2">No messages</p>
+                            <p className="text-center text-gray-300 text-[11px] pt-2">Нет сообщений</p>
                         ) : (
                             <>
                                 {chatMessages.map((msg, i) => (
@@ -274,14 +281,14 @@ export default function GamePage() {
                             value={chatInput}
                             onChange={(e) => setChatInput(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && sendChat()}
-                            placeholder="Say something..."
+                            placeholder="Написать сообщение..."
                             className="flex-1 bg-white border border-gray-200 focus:border-indigo-400 text-gray-900 text-[11px] px-3 py-2 rounded-lg outline-none placeholder-gray-300 transition-colors shadow-sm"
                         />
                         <button
                             onClick={sendChat}
                             className="bg-white hover:bg-gray-50 border border-gray-200 text-gray-500 text-[11px] px-3 py-2 rounded-lg transition-colors shadow-sm"
                         >
-                            Send
+                            Отправить
                         </button>
                     </div>
                 </div>
@@ -303,10 +310,10 @@ export default function GamePage() {
                             }`}
                         >
                             {gameResult.winner === "you"
-                                ? "Victory!"
+                                ? "Победа!"
                                 : gameResult.winner === "opponent"
-                                ? "Defeat"
-                                : "Draw"}
+                                ? "Поражение"
+                                : "Ничья"}
                         </h2>
                         <p className="text-gray-400 text-sm mb-6 font-mono">
                             {gameResult.myScore} — {gameResult.oppScore}
@@ -315,7 +322,7 @@ export default function GamePage() {
                             onClick={() => navigate("/")}
                             className="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-semibold py-3 rounded-xl transition-all text-sm"
                         >
-                            Back to Lobby
+                            В лобби
                         </button>
                     </div>
                 </div>

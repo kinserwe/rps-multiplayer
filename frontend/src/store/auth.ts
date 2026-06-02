@@ -8,6 +8,8 @@ export interface AuthPlayer {
     peak_elo: number;
 }
 
+// Глобальное состояние авторизации — доступно в любом компоненте без передачи через пропсы.
+// persist сохраняет стор в localStorage: после перезагрузки страницы пользователь остаётся залогинен.
 interface AuthState {
     accessToken: string | null;
     refreshToken: string | null;
@@ -24,6 +26,7 @@ export const useAuthStore = create<AuthState>()(
             player: null,
             setAuth: (accessToken, refreshToken, player) =>
                 set({ accessToken, refreshToken, player }),
+            // После logout ProtectedRoute увидит accessToken=null и перенаправит на /login
             logout: () => set({ accessToken: null, refreshToken: null, player: null }),
         }),
         { name: "rps-auth" }

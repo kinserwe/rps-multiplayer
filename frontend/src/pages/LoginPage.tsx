@@ -24,7 +24,7 @@ export default function LoginPage() {
             setAuth(access_token, refresh_token, meRes.data);
             navigate("/");
         } catch {
-            setError("Invalid username or password");
+            setError("Неверное имя пользователя или пароль");
         } finally {
             setLoading(false);
         }
@@ -34,14 +34,14 @@ export default function LoginPage() {
         <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
             <div className="w-full max-w-sm">
                 <div className="text-center mb-8">
-                    <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
-                    <p className="text-gray-500 text-sm mt-1">Sign in to your account</p>
+                    <h1 className="text-2xl font-bold text-gray-900">С возвращением</h1>
+                    <p className="text-gray-500 text-sm mt-1">Войдите в аккаунт</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-3">
                     <input
                         type="text"
-                        placeholder="Username"
+                        placeholder="Имя пользователя"
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
                         className="w-full bg-white border border-gray-200 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 text-gray-900 text-sm px-4 py-3 rounded-xl outline-none placeholder-gray-400 transition-all"
@@ -49,7 +49,7 @@ export default function LoginPage() {
                     />
                     <input
                         type="password"
-                        placeholder="Password"
+                        placeholder="Пароль"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="w-full bg-white border border-gray-200 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 text-gray-900 text-sm px-4 py-3 rounded-xl outline-none placeholder-gray-400 transition-all"
@@ -63,14 +63,14 @@ export default function LoginPage() {
                         disabled={loading}
                         className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 active:scale-95 text-white font-semibold py-3 rounded-xl transition-all text-sm"
                     >
-                        {loading ? "Signing in..." : "Sign in"}
+                        {loading ? "Вход..." : "Войти"}
                     </button>
                 </form>
 
                 <p className="text-center text-sm text-gray-500 mt-5">
-                    No account?{" "}
+                    Нет аккаунта?{" "}
                     <Link to="/register" className="text-indigo-600 hover:text-indigo-500 font-medium">
-                        Register
+                        Зарегистрироваться
                     </Link>
                 </p>
             </div>

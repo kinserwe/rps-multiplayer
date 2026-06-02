@@ -31,6 +31,8 @@ async def delete_room(
     await room_service.delete_room(room_id)
 
 
+# WebSocket-эндпоинт — держит соединение открытым на всё время игры.
+# В отличие от HTTP, здесь нет запрос/ответ цикла — это постоянный канал.
 @router.websocket("/ws/{room_id}")
 async def websocket_room(
     websocket: WebSocket,
@@ -40,22 +42,27 @@ async def websocket_room(
 ):
     await websocket.accept()
 
+    # player_id передаётся как query-параметр (?player_id=...) потому что
+    # браузерный WebSocket API не поддерживает кастомные заголовки при подключении.
     player_id_str = websocket.query_params.get("player_id")
     if not player_id_str:
-        await websocket.close(code=1008)
+        await websocket.close(code=1008)  # 1008 — Policy Violation
         return
 
     player_id = UUID(player_id_str)
 
+    # Регистрируем соединение в broadcaster (in-memory) и обновляем FSM в Redis.
     broadcaster.connect(room_id, websocket)
     await room_service.join_room(room_id, player_id)
 
     try:
+        # Бесконечный цикл приёма сообщений — выходим по DisconnectEvent или исключению.
         while True:
             data = await websocket.receive_json()
             event = room_service.parse_message(data)
             if isinstance(event, MoveEvent):
                 await room_service.handle_move(room_id, player_id, event)
+                # MoveAck отправляем только отправителю, не через broadcast.
                 await websocket.send_json(MoveAckEvent().model_dump(mode="json"))
             elif isinstance(event, ChatEvent):
                 await room_service.handle_chat(room_id, event.message)
@@ -63,7 +70,9 @@ async def websocket_room(
                 break
 
     except WebSocketDisconnect:
+        # Клиент закрыл вкладку или потерял соединение — нормальная ситуация.
         pass
     finally:
+        # finally выполняется всегда — и при явном DisconnectEvent, и при обрыве связи.
         broadcaster.disconnect(room_id, websocket)
-        await room_service.leave_room(room_id)
+        await room_service.leave_room(room_id, player_id)

@@ -13,11 +13,11 @@ export default function Navbar() {
     return (
         <nav className="bg-white border-b border-gray-200 px-5 py-3 flex items-center justify-between">
             <Link to="/" className="font-bold text-sm text-gray-900 tracking-tight">
-                RPS<span className="text-indigo-600">.</span>gg
+                Главная
             </Link>
             <div className="flex items-center gap-4">
                 <Link to="/leaderboard" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">
-                    Leaderboard
+                    Рейтинг
                 </Link>
                 {player && (
                     <Link
@@ -31,7 +31,7 @@ export default function Navbar() {
                     onClick={handleLogout}
                     className="text-sm text-gray-400 hover:text-red-500 transition-colors"
                 >
-                    Logout
+                    Выйти
                 </button>
             </div>
         </nav>
